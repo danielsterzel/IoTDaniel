@@ -7,8 +7,8 @@
 #include "esp_log.h"
 
 
-#define WIFI_SSID  ""
-#define WIFI_PASSWORD  ""
+#define WIFI_SSID  "Kerebron"
+#define WIFI_PASSWORD  "uNW.qRx7JoTjz"
 
 static const char* TAG = "WIFI";
 

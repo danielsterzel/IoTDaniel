@@ -27,6 +27,9 @@
 #define USER_ID  "daniel"
 #define DEVICE_ID "esp32"
 
+static int mqttFailCount = 0;
+static const int MQTT_FAIL_LIMIT = 10;
+
 static AntiTheftMqttTopics topicStruct;
 
 static const char* TAG = "[ ANTI-THEFT MQTT ]";
@@ -79,7 +82,7 @@ static void mqttEventHandler(
        switch(eventId) 
        {
               case MQTT_EVENT_CONNECTED:
-                     ESP_LOGI(TAG, " ------------MQTT_EVENT_CONNECTED------------ \n successfull connection to this pc broker");
+                     ESP_LOGI(TAG, " ------------ MQTT_EVENT_CONNECTED  successfull connection to this pc broker");
                      
                      
                      char commandTopic[TOPIC_BUFFER_SIZE];
@@ -93,6 +96,12 @@ static void mqttEventHandler(
 
               case MQTT_EVENT_DISCONNECTED:
                             ESP_LOGE(TAG, "------------ MQTT DISCONNECTED !!! ------------");
+                            mqttFailCount++;
+                            if(mqttFailCount >= MQTT_FAIL_LIMIT) {
+                                   ESP_LOGE(TAG, "MQTT reconnect failed to many times restarting ESP");
+                                   vTaskDelay(pdMS_TO_TICKS(1000));
+                                   esp_restart();
+                            }
                             ESP_LOGI(TAG, ". . . Trying to reconnect . . . ");
                             vTaskDelay(pdMS_TO_TICKS(2000));
                             esp_mqtt_client_reconnect(clientHandle);
@@ -117,24 +126,26 @@ static void mqttEventHandler(
                             if(strncmp(data, "ARM", eventLength) == 0)
                             {
                                    ESP_LOGI(TAG, "DEVICE IS BEING ARMED");
-                                   antiTheftPublishStatus("ARMED");
                                    // rest of arming logic
+                                   antiTheftPublishStatus("ARMED");
                             }
                             else if (strncmp(data, "DISARM", eventLength) == 0)
                             {
                                    ESP_LOGI(TAG, "DEVICE IS BEING DISARMED");
-                                   antiTheftPublishStatus("DISARMED");
                                    // rest of disarming logic
+                                   antiTheftPublishStatus("DISARMED");
+                                   
                             }
                             else if(strncmp(data, "LOCATE", eventLength) == 0)
                             {
                                    ESP_LOGI(TAG, "LOCATING THE DEVICE");
                                    // rest of locating logic
+                                   antiTheftPublishStatus("LOCATED");
                             }
 
                             break;
               case MQTT_EVENT_PUBLISHED:
-                            ESP_LOGI(TAG, "------------ MQTT PUBLISH ------------ \n Message ID: %d", event->msg_id);
+                            ESP_LOGI(TAG, "------------ MQTT PUBLISH  Message ID: %d", event->msg_id);
                             break;
               default:
                             ESP_LOGI(TAG, "Other MQTT event received with this event id: %d", eventId);

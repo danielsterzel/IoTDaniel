@@ -36,7 +36,7 @@ void mpu6050Init()
     mpuWrite(0x1B, 0x00); // gyro
     mpuWrite(0x1C, 0x00); // accel
     ESP_LOGI(TAG, "MPU6050 Initialized successfully.");
-}
+}   
 
 void mpu6050ReadRaw(int16_t accel[3], int16_t gyro[3])
 {
