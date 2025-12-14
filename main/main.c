@@ -1,26 +1,74 @@
 #include "nvs_flash.h"
-
 #include "esp_bt.h"
 #include "esp_bt_main.h"
 #include "esp_gap_ble_api.h"
-#include "esp_gatts_api.h"
 #include "utils.h"
-
+#include "esp_log.h"
+#include <string.h>
+// -------------- global variables --------------
 static const char* TAG = "BLE_SERVER";
-
 static uint16_t serviceHandle = 0;
-static esp_gatts_if_t gattsInterfaceGlobal = 0; // saving interface
+static esp_gatt_if_t gattsInterfaceGlobal = 0; // saving interface
+static uint16_t cccdHandle = 0;
+static uint16_t notifyCharHandle = 0;
 
-void bleAddService(esp_gatts_if_t interface); // fwd
+// GAP structure
+static esp_ble_adv_params_t advertisementParams = 
+{
+    .adv_int_min = 0x20, // minimal interval between advertising packets
+    .adv_int_max = 0x40, // maximal interval
+    .adv_type = ADV_TYPE_IND, // connectable and scannable 
+    .own_addr_type = BLE_ADDR_TYPE_PUBLIC, // public -> const MAC address
+    .channel_map = ADV_CHNL_ALL, // on which channels we advertise(here -> all)
+    .adv_filter_policy = ADV_FILTER_ALLOW_SCAN_ANY_CON_ANY // anyone can connect and scan
+};
+
+static esp_ble_adv_data_t advertisementData = 
+{
+    .set_scan_rsp = false, // this is the main advertisement packet not a response
+    .include_name = true, // include device name
+    .include_txpower = true, // transmit signal power measurement
+    .appearance = 0x00, // generic UI 
+    .service_data_len = 0,
+    .p_service_data = NULL,
+    .service_uuid_len = 2,
+    .p_service_uuid = (uint8_t[]) { 0x34, 0x12 }, // uuid in little endian
+    .flag = ESP_BLE_ADV_FLAG_GEN_DISC | ESP_BLE_ADV_FLAG_BREDR_NOT_SPT 
+    // discoverable and no bt classic
+};
+
+// -------------- forward declarations --------------
+void bleAddService(esp_gatt_if_t interface);
 void bleAddCharacteristic(uint16_t serviceHandleArg, uint16_t uuid,
     bool canRead,
     bool canWrite,
-    bool canNotify); // fwd
+    bool canNotify);
 
-void bleHandleWriteEvent(esp_ble_gatts_cb_param_t * param); // fwd
-void bleHandleReadEvent(esp_ble_gatts_cb_param_t *param); // fwd
+void bleHandleWriteEvent(esp_ble_gatts_cb_param_t * param);
+void bleHandleReadEvent(esp_ble_gatts_cb_param_t *param);
+// -------------- definitions and handlers --------------
 
-
+static void gapEventHandler(
+    esp_gap_ble_cb_event_t gapEvent,
+    esp_ble_gap_cb_param_t* param
+)
+{
+    switch (gapEvent)
+    {
+        case ESP_GAP_BLE_ADV_DATA_SET_COMPLETE_EVT:
+            ESP_LOGI(TAG, "Advertising data set, starting advertisement");
+            esp_ble_gap_start_advertising(&advertisementParams);
+            break;
+        case ESP_GAP_BLE_ADV_START_COMPLETE_EVT:
+            ESP_LOGI(TAG, "Advertising started");
+            break;
+        case ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT:
+            ESP_LOGI(TAG, "ADvertising stopped");
+            break;
+        default:
+            break;
+    }
+}
 static void gattsEventHandler(esp_gatts_cb_event_t event,
     esp_gatt_if_t gattsInterface,
     esp_ble_gatts_cb_param_t *param)
@@ -31,27 +79,62 @@ static void gattsEventHandler(esp_gatts_cb_event_t event,
     {
         case ESP_GATTS_REG_EVT:
             gattsInterfaceGlobal = gattsInterface;
+            esp_ble_gap_config_adv_data(&advertisementData);
             bleAddService(gattsInterface);
             break;
 
         case ESP_GATTS_CREATE_EVT:
             serviceHandle = param->create.service_handle;
             ESP_LOGI(TAG, "Service created: hendle=%d", serviceHandle);
-
             bleAddCharacteristic(serviceHandle, ANTI_THEFT_CHAR_UUID,
             true, false, true);
             bleAddCharacteristic(serviceHandle, 0x1001, true, false, false);
             bleAddCharacteristic(serviceHandle, 0x1002, true, false, false);
-
             esp_ble_gatts_start_service(serviceHandle);
             break;
-        case ESP_GATTS_WRITE_EVT:
-            bleHandleWriteEvent(param)
+
+        case ESP_GATTS_ADD_CHAR_EVT:
+            ESP_LOGI(TAG, "Characteristic added handle = %d", param->add_char.attr_handle);
+            notifyCharHandle = param->add_char.attr_handle;
             break;
+
+        case ESP_GATTS_ADD_CHAR_DESCR_EVT:
+            cccdHandle = param->add_char_descr.attr_handle;
+            ESP_LOGI(TAG, "CCCD handle = %d", cccdHandle);
+            break;
+
+        case ESP_GATTS_WRITE_EVT:
+            if(param->write.handle == cccdHandle && param->write.len == 2)
+            {
+                uint16_t value = param->write.value[1] << 8 | param->write.value[0];
+                bleSetNotifyEnabled(value == 0x0001);
+                return;
+            }
+
+            bleHandleWriteEvent(param);
+            break;
+
         case ESP_GATTS_READ_EVT:
             bleHandleReadEvent(param);
             break;
-        
+
+        case ESP_GATTS_CONNECT_EVT:
+            ESP_LOGI(TAG, "Client connected");
+
+            bleRegisterNotifyContext(gattsInterface,
+            param->connect.conn_id,
+            notifyCharHandle);
+
+            break;
+
+        case ESP_GATTS_DISCONNECT_EVT:
+            ESP_LOGI(TAG, "Client disconnected, restarting advertising");
+            esp_ble_gap_start_advertising(&advertisementParams);
+            break;
+
+        default:
+            ESP_LOGI(TAG, "Uknown event");
+            break;
     }
 }
 
@@ -80,6 +163,8 @@ void app_main()
     ESP_ERROR_CHECK(esp_bluedroid_init());
     ESP_ERROR_CHECK(esp_bluedroid_enable());
 
+    //registering callback for GAP
+    ESP_ERROR_CHECK(esp_ble_gap_register_callback(gapEventHandler));
     // registering callback for GATT server
     ESP_ERROR_CHECK(esp_ble_gatts_register_callback(gattsEventHandler));
 
@@ -90,9 +175,9 @@ void app_main()
     ESP_LOGI(TAG, "Init done");
 }
 
-void bleAddService(esp_gatts_if_t interface)
+void bleAddService(esp_gatt_if_t interface)
 {
-    esp_gatts_srvc_id_t serviceId = 
+    esp_gatt_srvc_id_t serviceId = 
     {
         .is_primary = true,
         .id = 
@@ -130,7 +215,7 @@ void bleAddCharacteristic(uint16_t serviceHandle,
     if (canRead)  permissions |= ESP_GATT_PERM_READ;
     if (canWrite) permissions |= ESP_GATT_PERM_WRITE;
 
-    esp_gatts_add_char(serviceHandle, 
+    esp_ble_gatts_add_char(serviceHandle, 
         &characteristicUUID,
         permissions,
         properties,
@@ -168,7 +253,7 @@ void bleHandleWriteEvent(esp_ble_gatts_cb_param_t *param)
 
     if(len >= sizeof(msg)) len = sizeof(msg) - 1;
 
-    memcpy(msg, param->write.value, len);
+    memcpy(msg, data, len);
     msg[len] = '\0';
     ESP_LOGI(TAG, "Received write: %s", msg);
 
@@ -183,7 +268,7 @@ void bleHandleReadEvent(esp_ble_gatts_cb_param_t *param)
 
     esp_gatt_rsp_t response;
     memset(&response, 0, sizeof(response));
-
+    // strcmp string compare
     response.attr_value.handle = param->read.handle;
     uint16_t len = strlen(statusString);
 

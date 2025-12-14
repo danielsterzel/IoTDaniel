@@ -1,6 +1,6 @@
 #ifndef UTILS_H
 #define UTILS_H
-
+#include "esp_gatts_api.h"
 // to zmienię jak będę miał moje urządzenie
 
 #define ANTI_THEFT_SERVICE_UUID 0x1234
@@ -25,4 +25,11 @@ Command parseCommand(const char* cmd);
 DeviceStatus getDeviceStatus();
 const char* parseDeviceStatus();
 void commandDevice(const char* commandString); 
+void bleRegisterNotifyContext(
+    esp_gatt_if_t gattsInterface,
+    uint16_t connId,
+    uint16_t charHandle
+);
+void bleSendNotify(const char* msg);
+void bleSetNotifyEnabled(bool enabled);
 #endif // UTILS_H
