@@ -30,5 +30,5 @@ client.loop_start()
 while True:
     cmd = random.choice(COMMANDS)
     client.publish(TOPIC_COMMAND, cmd)
-    print(f"Sent comamnd{cmd}")
+    print(f"Sent comamnd {cmd}")
     time.sleep(10)
