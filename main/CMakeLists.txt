@@ -11,6 +11,7 @@ idf_component_register(
 
         "system/state_machine.c"
         "system/power_mgr.c"
+        "system/alarm_task.c"
 
         "drivers/buzzer.c"
         "drivers/battery_adc.c"
@@ -18,7 +19,9 @@ idf_component_register(
         "drivers/battery_adc_task.c"
         "drivers/gps.c"
         "drivers/gps_task.c"
-
+        "drivers/i2c_bus.c"
+        "drivers/mpu_shock.c"
+        "drivers/dfplayer.c"
 
     INCLUDE_DIRS
         "."
@@ -27,6 +30,7 @@ idf_component_register(
         "system"
         "drivers"
         "config"
+        "include"
 
     REQUIRES
         esp_adc
