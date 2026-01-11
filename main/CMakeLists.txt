@@ -1,0 +1,40 @@
+idf_component_register(
+    SRCS
+        "app_main.c"
+
+        "comm/ble_server.c"
+        "comm/mqtt_mgr.c"
+        "comm/wifi_mgr.c"
+        "comm/mqtt_topics.c"
+
+        "utils/ble_utils.c"
+
+        "system/state_machine.c"
+        "system/power_mgr.c"
+
+        "drivers/buzzer.c"
+        "drivers/battery_adc.c"
+        "drivers/mpu6050.c"
+        "drivers/battery_adc_task.c"
+        "drivers/gps.c"
+        "drivers/gps_task.c"
+
+
+    INCLUDE_DIRS
+        "."
+        "comm"
+        "utils"
+        "system"
+        "drivers"
+        "config"
+
+    REQUIRES
+        esp_adc
+        driver
+        esp_common
+        freertos
+        nvs_flash
+        esp_wifi
+        mqtt
+        bt
+)

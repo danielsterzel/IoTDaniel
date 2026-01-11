@@ -1,0 +1,31 @@
+#include "gps_task.h"
+#include "gps.h"
+#include "mqtt_mgr.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <stdio.h>
+
+#define GPS_PUBLISH_INTERVAL_MS 5000
+
+void gps_task(void* arg)
+{
+    gps_data_t gps;
+
+    while (1)
+    {
+        if (gps_read(&gps) && gps.fix)
+        {
+            char json[128];
+            snprintf(json, sizeof(json),
+                "{ \"lat\": %.6f, \"lon\": %.6f }",
+                gps.latitude,
+                gps.longitude
+            );
+
+            mqtt_publish_status(json);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(GPS_PUBLISH_INTERVAL_MS));
+    }
+}

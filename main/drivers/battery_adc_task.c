@@ -1,0 +1,30 @@
+#include "battery_adc.h"
+#include "mqtt_mgr.h"
+#include "state_machine.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <stdio.h>
+
+#define BATTERY_PUBLISH_INTERVAL_MS 10000  // 10 sekund
+
+void battery_adc_task(void *arg)
+{
+    while (1)
+    {
+        float voltage = battery_adc_read_voltage();
+
+        const char* state = state_machine_get_state_str();
+
+        char json[128];
+        snprintf(json, sizeof(json),
+            "{ \"state\": \"%s\", \"battery\": %.2f }",
+            state,
+            voltage
+        );
+
+        mqtt_publish_status(json);
+
+        vTaskDelay(pdMS_TO_TICKS(BATTERY_PUBLISH_INTERVAL_MS));
+    }
+}
