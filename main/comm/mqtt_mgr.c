@@ -77,6 +77,32 @@ void mqtt_publish_status(const char* payload)
     ESP_LOGI(TAG, "Status published: %s", payload);
 }
 
+void mqtt_publish_event(const char* payload)
+{
+    if (!clientHandle || !payload) return;
+
+    char topic[TOPIC_BUFFER_SIZE];
+    antiTheftBuildTopic(
+        &topicStruct,
+        topic,
+        TOPIC_BUFFER_SIZE,
+        "event",
+        NULL
+    );
+
+    esp_mqtt_client_publish(
+        clientHandle,
+        topic,
+        payload,
+        0,
+        1,
+        0
+    );
+
+    ESP_LOGI(TAG, "Event published: %s", payload);
+}
+
+
 // ---------- event handler ----------
 static void mqttEventHandler(
     void *handlerArguments,

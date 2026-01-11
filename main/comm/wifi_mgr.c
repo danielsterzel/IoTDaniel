@@ -28,7 +28,7 @@ static void wifiEventHandler(
     }
     else if (eventBase == IP_EVENT && eventId == IP_EVENT_STA_GOT_IP) {
         ESP_LOGI(TAG, "Got IP -> starting MQTT");
-        mqtt_start();   // 🔥 MQTT STARTUJE DOPIERO TERAZ
+        mqtt_start(); 
     }
 }
 

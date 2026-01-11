@@ -7,24 +7,26 @@
 
 #include "i2c_bus.h"
 
-#include "drivers/battery_adc.h"
-#include "drivers/battery_adc_task.h"
+#include "battery_adc.h"
+#include "battery_adc_task.h"
 
-#include "drivers/gps.h"
-#include "drivers/gps_task.h"
+#include "gps.h"
+#include "gps_task.h"
 
-#include "drivers/mpu6050.h"
-#include "drivers/mpu_shock.h"
+#include "mpu6050.h"
+#include "mpu_shock.h"
 
-#include "drivers/buzzer.h"
+#include "buzzer.h"
 
-#include "drivers/dfplayer.h"
+#include "dfplayer.h"
 
 #include "alarm_task.h"
 
-#include "system/state_machine.h"
-#include "comm/wifi_mgr.h"
-#include "comm/ble_server.h"
+#include "state_machine.h"
+#include "wifi_mgr.h"
+#include "ble_server.h"
+
+// #include "keypad_task.h"
 
 #define I2C_SDA GPIO_NUM_21
 #define I2C_SCL GPIO_NUM_22
@@ -32,19 +34,19 @@
 static i2c_bus_t i2c_bus;
 static mpu6050_t mpu;
 
-static const char* TAG = "MPU_TEST";
+static const char* TAG = "APP_TEST";
 
 void app_main(void)
 {
     state_machine_init();
 
-    state_machine_handle_command("ARM");
+    // state_machine_handle_command("ARM");
 
     // ble_server_init();
-    // wifi_init();
+    wifi_init();
 
     // battery_adc_init();
-    // gps_init();
+    gps_init();
     
     ESP_LOGI(TAG, "Initializing I2C bus");
 
@@ -75,8 +77,16 @@ void app_main(void)
     buzzer_init();
     dfplayer_init();
     alarm_task_start();
-    
-    vTaskDelay(pdMS_TO_TICKS(10000));
-    state_machine_handle_command("DISARM");
 
+    // vTaskDelay(pdMS_TO_TICKS(10000));
+    // state_machine_handle_command("DISARM");
+
+    // xTaskCreate(
+    //     keypad_task,
+    //     "keypad_task",
+    //     4096,
+    //     NULL,
+    //     5,
+    //     NULL
+    // );
 }

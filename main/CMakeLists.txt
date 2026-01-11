@@ -22,6 +22,8 @@ idf_component_register(
         "drivers/i2c_bus.c"
         "drivers/mpu_shock.c"
         "drivers/dfplayer.c"
+        "drivers/keypad.c"
+        "drivers/keypad_task.c"
 
     INCLUDE_DIRS
         "."

@@ -1,6 +1,7 @@
 #include "state_machine.h"
 #include "esp_log.h"
 #include <string.h>
+#include "comm/mqtt_mgr.h"
 
 static const char* TAG = "[STATE_MACHINE]";
 
@@ -45,6 +46,8 @@ void state_machine_handle_event(system_event_t ev)
 
 void state_machine_trigger_alarm(void)
 {
+    mqtt_publish_event("{\"event\":\"ALARM\",\"source\":\"MPU\"}");
+
     if (currentState == STATE_ARMED)
     {
         alarm_active = true;
