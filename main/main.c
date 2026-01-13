@@ -32,7 +32,8 @@
 
 #define TX_POWER_SERVICE_UUID 0x1804
 #define TX_POWER_LEVEL_CHAR_UUID 0x2A07
-
+#define BUTTON_SERVICE_UUID 0xFFE0
+#define BUTTON_CHAR 0xFFE1
 #define LED_GPIO GPIO_NUM_2
 
 static const char *TAG = " [ BLE_CLIENT ] ";
@@ -43,18 +44,22 @@ static uint16_t connectionIdGlobal;
 static uint16_t alertStart, alertEnd;
 static uint16_t batteryStart, batteryEnd;
 static uint16_t txStart, txEnd;
+static uint16_t buttonStart, buttonEnd;
 
+static uint16_t buttonCccdHandle = 0;
 static uint16_t alertCharHandle = 0;
 static uint16_t batteryCharHandle = 0;
 static uint16_t txPowerCharHandle = 0;
-
+static uint16_t buttonHandle = 0;
 static uint16_t batteryCccdHandle = 0; // 0x2902
 
 static bool gattReady = false;
 static bool connecting = false;
+static bool buttonTaskStarted = false;
 
 void buzzerTask(void *arg);
 static void discoverChars(uint16_t start, uint16_t end);
+static void discoverButtonCccd();
 
 static void gapCallback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param)
 {
@@ -148,6 +153,11 @@ static void characteristicCallback(esp_gattc_cb_event_t event,
                 txEnd = param->search_res.end_handle;
                 ESP_LOGI(TAG, "Tx Power service found");
                 break;
+            case BUTTON_SERVICE_UUID:
+                buttonStart = param->search_res.start_handle;
+                buttonEnd = param->search_res.end_handle;
+                ESP_LOGI(TAG, "BUTTON service found");
+                break;
             }
         }
         break;
@@ -159,6 +169,12 @@ static void characteristicCallback(esp_gattc_cb_event_t event,
         discoverChars(alertStart, alertEnd);
         discoverChars(batteryStart, batteryEnd);
         discoverChars(txStart, txEnd);
+        discoverChars(buttonStart, buttonEnd);
+        if (buttonHandle != 0 && !buttonTaskStarted)
+        {
+            esp_ble_gattc_register_for_notify(characteristicInterfaceGlobal, deviceAddress, buttonHandle);
+        }
+
         break;
     }
 
@@ -167,24 +183,52 @@ static void characteristicCallback(esp_gattc_cb_event_t event,
         if (param->read.handle == batteryCharHandle)
         {
             ESP_LOGI(TAG, "Battery level: %d%%", param->read.value[0]);
-
-            // LED ON na 1s
-            gpio_set_level(LED_GPIO, 1);
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            gpio_set_level(LED_GPIO, 0);
         }
         if (param->read.handle == txPowerCharHandle)
         {
             ESP_LOGI(TAG, "Tx power: %d dBM", (int8_t)param->read.value[0]);
         }
+
         break;
+    case ESP_GATTC_REG_FOR_NOTIFY_EVT:
+    {
+        ESP_LOGI(TAG, "REG_FOR_NOTIFY status=%d handle=%d", param->reg_for_notify.status, param->reg_for_notify.handle);
+
+        discoverButtonCccd();
+
+        if (buttonCccdHandle != 0)
+        {
+            uint8_t cccd_en[2] = {0x01, 0x00};
+            esp_ble_gattc_write_char_descr(
+                characteristicInterfaceGlobal,
+                connectionIdGlobal,
+                buttonCccdHandle,
+                sizeof(cccd_en),
+                cccd_en,
+                ESP_GATT_WRITE_TYPE_RSP,
+                ESP_GATT_AUTH_REQ_NONE);
+            ESP_LOGI(TAG, "CCCD written (notify enabled)");
+        }
+        else
+        {
+            ESP_LOGW(TAG, "CCCD not found for button");
+        }
+        break;
+    }
 
     case ESP_GATTC_NOTIFY_EVT:
         if (param->notify.handle == batteryCharHandle)
         {
             uint8_t level = param->notify.value[0];
+
             ESP_LOGI(TAG, "Battery level: %d%%", level);
 
+            gpio_set_level(LED_GPIO, 1);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            gpio_set_level(LED_GPIO, 0);
+        }
+        else if (param->notify.handle == buttonHandle)
+        {
             gpio_set_level(LED_GPIO, 1);
             vTaskDelay(pdMS_TO_TICKS(1000));
             gpio_set_level(LED_GPIO, 0);
@@ -238,16 +282,22 @@ void app_main()
 }
 void buzzerTask(void *arg)
 {
-    esp_ble_gattc_read_char(
-        characteristicInterfaceGlobal,
-        connectionIdGlobal,
-        batteryCharHandle,
-        ESP_GATT_AUTH_REQ_NONE);
-
     while (1)
     {
         if (alertCharHandle != 0)
         {
+            esp_ble_gattc_read_char(
+                characteristicInterfaceGlobal,
+                connectionIdGlobal,
+                batteryCharHandle,
+                ESP_GATT_AUTH_REQ_NONE);
+
+            esp_ble_gattc_read_char(
+                characteristicInterfaceGlobal,
+                connectionIdGlobal,
+                txPowerCharHandle,
+                ESP_GATT_AUTH_REQ_NONE);
+
             uint8_t alertOn = 0x02;
             esp_ble_gattc_write_char(
                 characteristicInterfaceGlobal,
@@ -258,9 +308,6 @@ void buzzerTask(void *arg)
                 ESP_GATT_WRITE_TYPE_NO_RSP,
                 ESP_GATT_AUTH_REQ_NONE);
             ESP_LOGI(TAG, "Buzzer ON");
-            gpio_set_level(LED_GPIO, 1);
-            vTaskDelay(pdMS_TO_TICKS(500));
-            gpio_set_level(LED_GPIO, 0);
             vTaskDelay(pdMS_TO_TICKS(1000));
 
             uint8_t alertOff = 0x00;
@@ -273,8 +320,10 @@ void buzzerTask(void *arg)
                 &alertOff,
                 ESP_GATT_WRITE_TYPE_NO_RSP,
                 ESP_GATT_AUTH_REQ_NONE);
+
             ESP_LOGI(TAG, "Buzzer OFF");
         }
+
         vTaskDelay(pdMS_TO_TICKS(10000));
     }
 }
@@ -347,8 +396,49 @@ static void discoverChars(uint16_t start, uint16_t end)
                     txPowerCharHandle,
                     ESP_GATT_AUTH_REQ_NONE);
             }
+            else if (uuid16 == BUTTON_CHAR)
+            {
+                buttonHandle = handle;
+                ESP_LOGI(TAG, "Button characteristic ready");
+            }
         }
     }
 
     free(charElems);
+}
+
+static void discoverButtonCccd()
+{
+    uint16_t count = 0;
+    esp_ble_gattc_get_attr_count(
+        characteristicInterfaceGlobal,
+        connectionIdGlobal,
+        ESP_GATT_DB_DESCRIPTOR,
+        buttonHandle,
+        buttonEnd,
+        buttonHandle,
+        &count);
+    if (count == 0)
+        return;
+    ESP_LOGI(TAG, "Button descr count = %d", count);
+    esp_gattc_descr_elem_t *descr =
+        malloc(sizeof(esp_gattc_descr_elem_t) * count);
+
+    esp_ble_gattc_get_all_descr(
+        characteristicInterfaceGlobal,
+        connectionIdGlobal,
+        buttonHandle,
+        descr,
+        &count,
+        0);
+
+    for (int i = 0; i < count; i++)
+    {
+        if (descr[i].uuid.uuid.uuid16 == ESP_GATT_UUID_CHAR_CLIENT_CONFIG)
+        {
+            buttonCccdHandle = descr[i].handle;
+            ESP_LOGI(TAG, "Button CCCD: %d", buttonCccdHandle);
+        }
+    }
+    free(descr);
 }
