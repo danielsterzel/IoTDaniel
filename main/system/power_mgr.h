@@ -1,6 +1,5 @@
 #ifndef POWER_MGR_H
 #define POWER_MGR_H
 
-void power_sleep_mpu(void);
-void power_wakeup_mpu(void);
+void power_task(void* arg);
 #endif //POWER_MGR_H

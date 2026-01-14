@@ -5,6 +5,8 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_log.h"
 
+#include "mpu6050.h"
+
 #define BATTERY_ADC_CHANNEL ADC_CHANNEL_6   // GPIO34
 #define BATTERY_ADC_UNIT    ADC_UNIT_1
 

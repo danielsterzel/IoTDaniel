@@ -6,8 +6,11 @@
 #include "freertos/task.h"
 #include <stdio.h>
 #include "system/state_machine.h"
+#include "esp_log.h"
 
 #define GPS_PUBLISH_INTERVAL_MS 5000
+
+
 
 void gps_task(void *arg)
 {
@@ -17,7 +20,6 @@ void gps_task(void *arg)
     {
         if (state_machine_get_state() == STATE_LOCATE || state_machine_is_alarm_active())
         {
-            ESP_LOGI(TAG, "CALING GPS LOGIC");
             if (gps_read(&gps) && gps.fix)
             {
                 char json[128];

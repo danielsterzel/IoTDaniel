@@ -16,6 +16,16 @@ typedef enum {
     EVENT_DISARM
 } system_event_t;
 
+typedef enum {
+    POWER_FULL,
+    POWER_LOW,
+    POWER_GPS
+} power_mode_t;
+
+power_mode_t state_machine_get_power_mode(void);
+const char* state_machine_get_power_str(void);
+void state_machine_set_power_mode(power_mode_t mode);
+
 void state_machine_init(void);
 
 void state_machine_handle_command(const char* cmd);
@@ -27,5 +37,6 @@ bool state_machine_is_alarm_active(void);
 
 system_state_t state_machine_get_state(void);
 const char* state_machine_get_state_str(void);
+
 
 #endif // STATE_MACHINE_H

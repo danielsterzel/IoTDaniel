@@ -7,28 +7,35 @@
 #include "nvs_flash.h"
 #include "esp_log.h"
 
-#define WIFI_SSID     "Kerebron"
+#define WIFI_SSID "Kerebron"
 #define WIFI_PASSWORD "uNW.qRx7JoTjz"
 
-static const char* TAG = "[ WIFI ]";
+static const char *TAG = "[ WIFI ]";
+static volatile bool wifi_connected = false;
 
-static void wifiEventHandler(
-    void* arg,
-    esp_event_base_t eventBase,
-    int32_t eventId,
-    void* eventData
-)
+bool wifi_is_connected(void)
 {
-    if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_START) {
-        ESP_LOGI(TAG, "WiFi started -> connecting...");
+    return wifi_connected;
+}
+
+static void wifiEventHandler(void *arg,
+                             esp_event_base_t eventBase,
+                             int32_t eventId,
+                             void *eventData)
+{
+    if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_START)
+    {
         esp_wifi_connect();
     }
-    else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_CONNECTED) {
-        ESP_LOGI(TAG, "Connected to AP");
+    else if (eventBase == IP_EVENT && eventId == IP_EVENT_STA_GOT_IP)
+    {
+        wifi_connected = true;
+        mqtt_start();
     }
-    else if (eventBase == IP_EVENT && eventId == IP_EVENT_STA_GOT_IP) {
-        ESP_LOGI(TAG, "Got IP -> starting MQTT");
-        mqtt_start(); 
+    else if (eventBase == WIFI_EVENT && eventId == WIFI_EVENT_STA_DISCONNECTED)
+    {
+        wifi_connected = false;
+        esp_wifi_connect();
     }
 }
 
@@ -59,16 +66,36 @@ void wifi_init(void)
     wifi_init_config_t wifiInitConfig = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wifiInitConfig));
 
+    wifi_country_t country = {
+        .cc = "US",
+        .schan = 1,
+        .nchan = 11,
+        .policy = WIFI_COUNTRY_POLICY_MANUAL};
+    esp_wifi_set_country(&country);
+
+    // HARD disable 802.11n in NVS
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+
     wifi_config_t wifiConfig = {
         .sta = {
             .ssid = WIFI_SSID,
             .password = WIFI_PASSWORD,
+            .scan_method = WIFI_ALL_CHANNEL_SCAN,
+            .threshold.authmode = WIFI_AUTH_WPA2_PSK,
+            .pmf_cfg = {.capable = true, .required = false},
         },
     };
-
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifiConfig));
-    ESP_ERROR_CHECK(esp_wifi_start());
+
+    ESP_ERROR_CHECK(esp_wifi_set_protocol(
+        WIFI_IF_STA,
+        WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G)); // <-- OK tu
+
+    ESP_ERROR_CHECK(esp_wifi_start()); // <-- WIFI START
+
+    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE)); // <-- PO starcie
+    ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(78)); // <-- PO starcie
 
     ESP_LOGI(TAG, "WiFi init done");
 }

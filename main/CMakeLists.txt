@@ -24,6 +24,7 @@ idf_component_register(
         "drivers/dfplayer.c"
         "drivers/keypad.c"
         "drivers/keypad_task.c"
+        "system/system_devices.c"
 
     INCLUDE_DIRS
         "."

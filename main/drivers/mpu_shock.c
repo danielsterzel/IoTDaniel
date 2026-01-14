@@ -5,6 +5,8 @@
 #include "freertos/task.h"
 #include <math.h>
 #include "esp_log.h"
+#include "system_devices.h"
+
 
 #define SHOCK_THRESHOLD_G 0.25f
 #define MPU_POLL_INTERVAL_MS 50   // 20 Hz

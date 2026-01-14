@@ -21,6 +21,9 @@
 #include "dfplayer.h"
 
 #include "alarm_task.h"
+#include "power_mgr.h"
+
+#include "system_devices.h"
 
 #include "state_machine.h"
 #include "wifi_mgr.h"
@@ -32,9 +35,39 @@
 #define I2C_SCL GPIO_NUM_22
 
 static i2c_bus_t i2c_bus;
-static mpu6050_t mpu;
 
 static const char* TAG = "APP_TEST";
+
+static void test_task(void* arg)
+{
+    vTaskDelay(pdMS_TO_TICKS(5000));
+
+    ESP_LOGW("TEST", "=== ARM system ===");
+    state_machine_handle_command("ARM");
+
+    vTaskDelay(pdMS_TO_TICKS(10000));
+
+    ESP_LOGW("TEST", "=== go LOW POWER ===");
+    state_machine_set_power_mode(POWER_LOW);
+
+    vTaskDelay(pdMS_TO_TICKS(15000));
+
+    ESP_LOGW("TEST", "=== GPS MODE ===");
+    state_machine_set_power_mode(POWER_GPS);
+
+    vTaskDelay(pdMS_TO_TICKS(15000));
+
+    ESP_LOGW("TEST", "=== FULL POWER ===");
+    state_machine_set_power_mode(POWER_FULL);
+
+    vTaskDelay(pdMS_TO_TICKS(15000));
+
+    ESP_LOGW("TEST", "=== DISARM ===");
+    state_machine_handle_command("DISARM");
+
+    vTaskDelete(NULL);
+}
+
 
 void app_main(void)
 {
@@ -77,6 +110,16 @@ void app_main(void)
     buzzer_init();
     dfplayer_init();
     alarm_task_start();
+    xTaskCreate(power_task, "power_task", 2048, NULL, 5, NULL);
+    xTaskCreate(
+    test_task,
+    "test_task",
+    2048,
+    NULL,
+    1,
+    NULL
+);
+
 
     // vTaskDelay(pdMS_TO_TICKS(10000));
     // state_machine_handle_command("DISARM");
