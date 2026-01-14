@@ -44,4 +44,5 @@ idf_component_register(
         esp_wifi
         mqtt
         bt
+        esp_http_server
 )

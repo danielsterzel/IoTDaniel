@@ -76,7 +76,7 @@ void app_main(void)
     // state_machine_handle_command("ARM");
 
     // ble_server_init();
-    wifi_init();
+    wifi_manager_init();
 
     // battery_adc_init();
     gps_init();
