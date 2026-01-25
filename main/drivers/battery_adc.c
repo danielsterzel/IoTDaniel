@@ -7,16 +7,16 @@
 
 #include "mpu6050.h"
 
-#define BATTERY_ADC_CHANNEL ADC_CHANNEL_6   // GPIO34
-#define BATTERY_ADC_UNIT    ADC_UNIT_1
+#define BATTERY_ADC_CHANNEL ADC_CHANNEL_6 // GPIO34
+#define BATTERY_ADC_UNIT ADC_UNIT_1
 
-#define ADC_ATTEN           ADC_ATTEN_DB_12
-#define ADC_BITWIDTH        ADC_BITWIDTH_DEFAULT
+#define ADC_ATTEN ADC_ATTEN_DB_12
+#define ADC_BITWIDTH ADC_BITWIDTH_DEFAULT
 
 #define VOLTAGE_DIVIDER_RATIO 2.0f
-#define ADC_REF_VOLTAGE      3300  // mV
+#define ADC_REF_VOLTAGE 3300
 
-static const char* TAG = "[ BATTERY_ADC ]";
+static const char *TAG = "[ BATTERY_ADC ]";
 
 static adc_oneshot_unit_handle_t adc_handle;
 static adc_cali_handle_t adc_cali_handle;
@@ -40,8 +40,7 @@ void battery_adc_init(void)
     ESP_ERROR_CHECK(adc_oneshot_config_channel(
         adc_handle,
         BATTERY_ADC_CHANNEL,
-        &chan_cfg
-    ));
+        &chan_cfg));
 
     // ---------- LINE FITTING CALIBRATION ----------
     adc_cali_line_fitting_config_t cali_cfg = {
@@ -50,10 +49,13 @@ void battery_adc_init(void)
         .bitwidth = ADC_BITWIDTH,
     };
 
-    if (adc_cali_create_scheme_line_fitting(&cali_cfg, &adc_cali_handle) == ESP_OK) {
+    if (adc_cali_create_scheme_line_fitting(&cali_cfg, &adc_cali_handle) == ESP_OK)
+    {
         cali_enabled = true;
         ESP_LOGI(TAG, "ADC calibration enabled (line fitting)");
-    } else {
+    }
+    else
+    {
         ESP_LOGW(TAG, "ADC calibration not supported");
     }
 }
@@ -65,14 +67,16 @@ float battery_adc_read_voltage(void)
     ESP_ERROR_CHECK(adc_oneshot_read(
         adc_handle,
         BATTERY_ADC_CHANNEL,
-        &raw
-    ));
+        &raw));
 
     int voltage_mv = 0;
 
-    if (cali_enabled) {
+    if (cali_enabled)
+    {
         adc_cali_raw_to_voltage(adc_cali_handle, raw, &voltage_mv);
-    } else {
+    }
+    else
+    {
         voltage_mv = (raw * ADC_REF_VOLTAGE) / 4095;
     }
 

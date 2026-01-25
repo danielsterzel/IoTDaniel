@@ -2,7 +2,7 @@
 #include "esp_log.h"
 #include <string.h>
 
-static const char* TAG = "[BLE_UTILS]";
+static const char *TAG = "[BLE_UTILS]";
 
 static esp_gatt_if_t notifyInterface = 0;
 static uint16_t notifyCharHandle = 0;
@@ -26,18 +26,18 @@ void bleRegisterNotifyContext(
     ESP_LOGI(TAG, "Notify context registered");
 }
 
-void bleSendNotify(const char* msg)
+void bleSendNotify(const char *msg)
 {
-    if (!notifyEnabled || notifyCharHandle == 0) return;
+    if (!notifyEnabled || notifyCharHandle == 0)
+        return;
 
     esp_ble_gatts_send_indicate(
         notifyInterface,
         notifyConnectionId,
         notifyCharHandle,
         strlen(msg),
-        (uint8_t*)msg,
-        false
-    );
+        (uint8_t *)msg,
+        false);
 
     ESP_LOGI(TAG, "Notify sent: %s", msg);
 }

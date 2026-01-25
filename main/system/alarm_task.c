@@ -8,7 +8,7 @@
 #include "buzzer.h"
 #include "dfplayer.h"
 
-static const char* TAG = "[ALARM_TASK]";
+static const char *TAG = "[ALARM_TASK]";
 
 static void alarm_task(void *arg)
 {
@@ -17,11 +17,11 @@ static void alarm_task(void *arg)
     while (1)
     {
         bool active = state_machine_is_alarm_active();
-        
-        if(active && !was_active)
+
+        if (active && !was_active)
         {
             ESP_LOGW(TAG, "Alarm started");
-            buzzer_on();
+            buzzer_start(2500);
             dfplayer_play_alarm(1);
 
             was_active = true;
@@ -30,7 +30,7 @@ static void alarm_task(void *arg)
         {
             ESP_LOGI(TAG, "Alarm cleared");
 
-            buzzer_off();
+            buzzer_stop();
             dfplayer_stop();
 
             was_active = false;
@@ -48,6 +48,5 @@ void alarm_task_start(void)
         2048,
         NULL,
         5,
-        NULL
-    );
+        NULL);
 }

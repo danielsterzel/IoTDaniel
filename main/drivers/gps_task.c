@@ -20,7 +20,6 @@ void gps_task(void *arg)
         {
             if (gps_read(&tmp))
             {
-                // gps_read() już zapisał last_fix + czas + date + fix wewnątrz gps.c
             }
             else
             {

@@ -22,7 +22,6 @@ static gps_data_t last_fix;
 
 static SemaphoreHandle_t gps_mutex;
 
-
 void gps_enable(bool on)
 {
     if (on && !gpsOn)

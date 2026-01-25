@@ -28,7 +28,6 @@ void power_task(void *arg)
             continue;
         }
 
-        // WiFi nie blokuje MPU – tylko GPS
         bool block_gps = wifi_is_connected() || mqtt_is_running();
 
         if (now != last)
@@ -37,16 +36,13 @@ void power_task(void *arg)
             {
                 mpu6050_set_sleep(&mpu, false);
                 mpu6050_set_cycle(&mpu, false);
-                if (!block_gps) gps_enable(false);
+                if (!block_gps)
+                    gps_enable(false);
             }
             else if (now == POWER_LOW)
             {
-                // mpu6050_set_motion_threshold(&mpu, 20);
-                // mpu6050_set_motion_duration(&mpu, 1);
-                // mpu6050_set_motion_detect_ctrl(&mpu, 0x15);
-                // mpu6050_set_cycle(&mpu, true);
-
-                if (!block_gps) gps_enable(false);
+                if (!block_gps)
+                    gps_enable(false);
             }
             else if (now == POWER_GPS)
             {

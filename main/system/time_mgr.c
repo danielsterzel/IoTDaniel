@@ -22,7 +22,7 @@ bool time_mgr_is_valid(void)
 {
     time_t now;
     time(&now);
-    return now > 1700000000; 
+    return now > 1700000000;
 }
 
 time_t time_mgr_now(void)

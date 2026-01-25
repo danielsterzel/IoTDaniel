@@ -4,13 +4,11 @@
 #include "mpu6050.h"
 #include "gps.h"
 
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <stdio.h>
 
-#define BATTERY_PUBLISH_INTERVAL_MS 10000 // 10 sekund
-
+#define BATTERY_PUBLISH_INTERVAL_MS 10000
 void battery_adc_task(void *arg)
 {
     while (1)

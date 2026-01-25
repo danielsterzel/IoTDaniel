@@ -5,7 +5,8 @@
 
 #define TOPIC_BUFFER_SIZE 128
 
-typedef struct {
+typedef struct
+{
     char userId[32];
     char deviceId[32];
 
@@ -23,26 +24,24 @@ typedef struct {
  *  anti_theft/<user>/<device>/debug
  */
 void antiTheftTopicsInit(
-    AntiTheftMqttTopics* t,
-    const char* user,
-    const char* device
-);
+    AntiTheftMqttTopics *t,
+    const char *user,
+    const char *device);
 
 /**
  * Build topic dynamically:
  *  anti_theft/<user>/<device>/<category>[/<subcategory>]
  */
-const char* antiTheftBuildTopic(
-    const AntiTheftMqttTopics* t,
-    char* buffer,
+const char *antiTheftBuildTopic(
+    const AntiTheftMqttTopics *t,
+    char *buffer,
     size_t bufferSize,
-    const char* category,
-    const char* subcategory
-);
+    const char *category,
+    const char *subcategory);
 
-const char* mqttTopicCommand(const AntiTheftMqttTopics* t);
-const char* mqttTopicStatus(const AntiTheftMqttTopics* t);
-const char* mqttTopicEvent(const AntiTheftMqttTopics* t);
-const char* mqttTopicDebug(const AntiTheftMqttTopics* t);
+const char *mqttTopicCommand(const AntiTheftMqttTopics *t);
+const char *mqttTopicStatus(const AntiTheftMqttTopics *t);
+const char *mqttTopicEvent(const AntiTheftMqttTopics *t);
+const char *mqttTopicDebug(const AntiTheftMqttTopics *t);
 
 #endif

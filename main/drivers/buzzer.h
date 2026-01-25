@@ -2,7 +2,7 @@
 #define BUZZER_H
 
 void buzzer_init(void);
-void buzzer_on(void);
-void buzzer_off(void);
+void buzzer_start(int freq_hz);
+void buzzer_stop(void);
 
-#endif // BUZZER_H
+#endif

@@ -32,7 +32,8 @@ bool mqtt_is_running(void)
 
 void mqtt_start(void)
 {
-    if (mqtt_running) return; 
+    if (mqtt_running)
+        return;
     mqtt_running = true;
 
     antiTheftTopicsInit(&topicStruct, USER_ID, DEVICE_ID);

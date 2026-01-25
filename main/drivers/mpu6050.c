@@ -33,12 +33,12 @@
 #define MPU_REG_SELF_TEST_Z 0x0F
 #define MPU_REG_SELF_TEST_A 0x10
 
-#define MPU_REG_I2C_MST_CTRL   0x24
-#define MPU_REG_I2C_SLV0_ADDR  0x25
-#define MPU_REG_I2C_SLV0_REG   0x26
-#define MPU_REG_I2C_SLV0_CTRL  0x27
-#define MPU_REG_I2C_SLV0_DO    0x63
-#define MPU_REG_EXT_SENS_DATA  0x49
+#define MPU_REG_I2C_MST_CTRL 0x24
+#define MPU_REG_I2C_SLV0_ADDR 0x25
+#define MPU_REG_I2C_SLV0_REG 0x26
+#define MPU_REG_I2C_SLV0_CTRL 0x27
+#define MPU_REG_I2C_SLV0_DO 0x63
+#define MPU_REG_EXT_SENS_DATA 0x49
 #define MPU_REG_I2C_MST_STATUS 0x36
 
 #define PWR_SLEEP_BIT 6
@@ -56,49 +56,53 @@ bool mpu_is_awake(void)
     return s_mpu_awake;
 }
 
-
-esp_err_t mpu6050_i2c_master_enable(mpu6050_t* mpu, bool enable)
+esp_err_t mpu6050_i2c_master_enable(mpu6050_t *mpu, bool enable)
 {
-    if (!mpu) return ESP_ERR_INVALID_ARG;
+    if (!mpu)
+        return ESP_ERR_INVALID_ARG;
 
-    // USER_CTRL bit 5 = I2C_MST_EN
     return mpu6050_update_bits(mpu, MPU_REG_USER_CTRL,
-                              (1 << 5),
-                              enable ? (1 << 5) : 0);
+                               (1 << 5),
+                               enable ? (1 << 5) : 0);
 }
 
-esp_err_t mpu6050_i2c_master_config(mpu6050_t* mpu, uint8_t cfg)
+esp_err_t mpu6050_i2c_master_config(mpu6050_t *mpu, uint8_t cfg)
 {
-    if (!mpu) return ESP_ERR_INVALID_ARG;
+    if (!mpu)
+        return ESP_ERR_INVALID_ARG;
     return mpu_write_reg(mpu, MPU_REG_I2C_MST_CTRL, cfg);
 }
 
-esp_err_t mpu6050_i2c_slave0_config(mpu6050_t* mpu,
-                                   uint8_t addr,
-                                   uint8_t reg,
-                                   uint8_t len,
-                                   bool enable)
+esp_err_t mpu6050_i2c_slave0_config(mpu6050_t *mpu,
+                                    uint8_t addr,
+                                    uint8_t reg,
+                                    uint8_t len,
+                                    bool enable)
 {
-    if (!mpu || len > 15) return ESP_ERR_INVALID_ARG;
+    if (!mpu || len > 15)
+        return ESP_ERR_INVALID_ARG;
 
     esp_err_t err;
     err = mpu_write_reg(mpu, MPU_REG_I2C_SLV0_ADDR, addr);
-    if (err != ESP_OK) return err;
+    if (err != ESP_OK)
+        return err;
 
     err = mpu_write_reg(mpu, MPU_REG_I2C_SLV0_REG, reg);
-    if (err != ESP_OK) return err;
+    if (err != ESP_OK)
+        return err;
 
     uint8_t ctrl = (enable ? (1 << 7) : 0) | (len & 0x0F);
     return mpu_write_reg(mpu, MPU_REG_I2C_SLV0_CTRL, ctrl);
 }
 
-esp_err_t mpu6050_i2c_slave0_write_data(mpu6050_t* mpu, uint8_t data)
+esp_err_t mpu6050_i2c_slave0_write_data(mpu6050_t *mpu, uint8_t data)
 {
-    if (!mpu) return ESP_ERR_INVALID_ARG;
+    if (!mpu)
+        return ESP_ERR_INVALID_ARG;
     return mpu_write_reg(mpu, MPU_REG_I2C_SLV0_DO, data);
 }
 
-esp_err_t mpu6050_ext_sens_read(mpu6050_t* mpu, uint8_t* buf, size_t len)
+esp_err_t mpu6050_ext_sens_read(mpu6050_t *mpu, uint8_t *buf, size_t len)
 {
     if (!mpu || !buf || len == 0 || len > 24)
         return ESP_ERR_INVALID_ARG;
@@ -160,7 +164,6 @@ esp_err_t mpu6050_set_cycle(mpu6050_t *mpu, bool enable)
     if (!mpu)
         return ESP_ERR_INVALID_ARG;
 
-    // PWR_MGMT_1 bit 5 = CYCLE
     return mpu6050_update_bits(mpu, MPU_REG_PWR_MGMT_1,
                                (1 << 5),
                                enable ? (1 << 5) : 0);
@@ -171,7 +174,6 @@ esp_err_t mpu6050_set_temp_disable(mpu6050_t *mpu, bool disable)
     if (!mpu)
         return ESP_ERR_INVALID_ARG;
 
-    // PWR_MGMT_1 bit 3 = TEMP_DIS
     return mpu6050_update_bits(mpu, MPU_REG_PWR_MGMT_1,
                                (1 << 3),
                                disable ? (1 << 3) : 0);
@@ -208,7 +210,6 @@ esp_err_t mpu6050_fifo_enable(mpu6050_t *mpu, bool enable)
     if (!mpu)
         return ESP_ERR_INVALID_ARG;
 
-    // USER_CTRL bit 6 = FIFO_EN
     return mpu6050_update_bits(mpu, MPU_REG_USER_CTRL,
                                (1 << 6),
                                enable ? (1 << 6) : 0);
@@ -219,7 +220,6 @@ esp_err_t mpu6050_fifo_reset(mpu6050_t *mpu)
     if (!mpu)
         return ESP_ERR_INVALID_ARG;
 
-    // USER_CTRL bit 2 = FIFO_RESET
     return mpu6050_update_bits(mpu, MPU_REG_USER_CTRL,
                                (1 << 2),
                                (1 << 2));
@@ -281,55 +281,66 @@ esp_err_t mpu6050_int_disable(mpu6050_t *mpu, uint8_t mask)
     return mpu_write_reg(mpu, MPU_REG_INT_ENABLE, v);
 }
 
-esp_err_t mpu6050_selftest_read_codes(mpu6050_t* mpu,
-                                     uint8_t* st_x,
-                                     uint8_t* st_y,
-                                     uint8_t* st_z,
-                                     uint8_t* st_a)
+esp_err_t mpu6050_selftest_read_codes(mpu6050_t *mpu,
+                                      uint8_t *st_x,
+                                      uint8_t *st_y,
+                                      uint8_t *st_z,
+                                      uint8_t *st_a)
 {
     if (!mpu || !st_x || !st_y || !st_z || !st_a)
         return ESP_ERR_INVALID_ARG;
 
     esp_err_t err;
     err = mpu_read_reg(mpu, MPU_REG_SELF_TEST_X, st_x);
-    if (err != ESP_OK) return err;
+    if (err != ESP_OK)
+        return err;
     err = mpu_read_reg(mpu, MPU_REG_SELF_TEST_Y, st_y);
-    if (err != ESP_OK) return err;
+    if (err != ESP_OK)
+        return err;
     err = mpu_read_reg(mpu, MPU_REG_SELF_TEST_Z, st_z);
-    if (err != ESP_OK) return err;
+    if (err != ESP_OK)
+        return err;
     err = mpu_read_reg(mpu, MPU_REG_SELF_TEST_A, st_a);
     return err;
 }
 
-esp_err_t mpu6050_selftest_enable_gyro(mpu6050_t* mpu, uint8_t axes, bool enable)
+esp_err_t mpu6050_selftest_enable_gyro(mpu6050_t *mpu, uint8_t axes, bool enable)
 {
-    if (!mpu) return ESP_ERR_INVALID_ARG;
+    if (!mpu)
+        return ESP_ERR_INVALID_ARG;
 
     uint8_t mask = (1 << 7) | (1 << 6) | (1 << 5);
     uint8_t value = 0;
 
     if (enable)
     {
-        if (axes & MPU6050_ST_X) value |= (1 << 7);
-        if (axes & MPU6050_ST_Y) value |= (1 << 6);
-        if (axes & MPU6050_ST_Z) value |= (1 << 5);
+        if (axes & MPU6050_ST_X)
+            value |= (1 << 7);
+        if (axes & MPU6050_ST_Y)
+            value |= (1 << 6);
+        if (axes & MPU6050_ST_Z)
+            value |= (1 << 5);
     }
 
     return mpu6050_update_bits(mpu, MPU_REG_GYRO_CONFIG, mask, value);
 }
 
-esp_err_t mpu6050_selftest_enable_accel(mpu6050_t* mpu, uint8_t axes, bool enable)
+esp_err_t mpu6050_selftest_enable_accel(mpu6050_t *mpu, uint8_t axes, bool enable)
 {
-    if (!mpu) return ESP_ERR_INVALID_ARG;
+    if (!mpu)
+        return ESP_ERR_INVALID_ARG;
 
     uint8_t mask = (1 << 7) | (1 << 6) | (1 << 5);
     uint8_t value = 0;
 
     if (enable)
     {
-        if (axes & MPU6050_ST_X) value |= (1 << 7);
-        if (axes & MPU6050_ST_Y) value |= (1 << 6);
-        if (axes & MPU6050_ST_Z) value |= (1 << 5);
+        if (axes & MPU6050_ST_X)
+            value |= (1 << 7);
+        if (axes & MPU6050_ST_Y)
+            value |= (1 << 6);
+        if (axes & MPU6050_ST_Z)
+            value |= (1 << 5);
     }
 
     return mpu6050_update_bits(mpu, MPU_REG_ACCEL_CONFIG, mask, value);
@@ -560,8 +571,6 @@ esp_err_t mpu6050_set_sample_rate_hz(mpu6050_t *mpu, uint16_t rate_hz)
 
     uint32_t base_rate;
 
-    // Gyro output rate depends on DLPF
-
     if (mpu->dlpf == MPU6050_DLPF_260HZ)
         base_rate = 8000;
     else
@@ -610,13 +619,11 @@ esp_err_t mpu6050_read_scaled(mpu6050_t *mpu, mpu6050_scaled_data_t *out)
         return err;
 
     const float a_lsb = accel_lsb_per_g(mpu->accel_range);
-    // printf("PRINT CONST VAL: %f.2f\n", a_lsb);
     const float g_lsb = gyro_lsb_per_dps(mpu->gyro_range);
 
     out->ax_g = r.ax / a_lsb;
     out->ay_g = r.ay / a_lsb;
     out->az_g = r.az / a_lsb;
-    // printf("DEBUG X axis g: %.3f\n", out->ax_g);
 
     out->gx_dps = r.gx / g_lsb;
     out->gy_dps = r.gy / g_lsb;
@@ -625,4 +632,3 @@ esp_err_t mpu6050_read_scaled(mpu6050_t *mpu, mpu6050_scaled_data_t *out)
 
     return ESP_OK;
 }
-

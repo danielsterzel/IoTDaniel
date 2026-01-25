@@ -9,7 +9,6 @@
 #define CHECK_INTERVAL_MS 50
 #define HOLD_TIME_MS 5000
 
-
 void wifi_reset_button_task(void *arg)
 {
 

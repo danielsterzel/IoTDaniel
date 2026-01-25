@@ -10,12 +10,12 @@
 #include "esp_log.h"
 #include <string.h>
 
-static const char* TAG = "[BLE_SERVER]";
+static const char *TAG = "[BLE_SERVER]";
 static uint16_t notifyCharHandle = 0;
 static uint16_t cccdHandle = 0;
 static esp_gatt_if_t gattsInterfaceGlobal = 0;
 
-static void bleHandleWrite(const char* msg)
+static void bleHandleWrite(const char *msg)
 {
     state_machine_handle_command(msg);
     bleSendNotify(state_machine_get_state_str());
@@ -27,29 +27,29 @@ static void gatts_cb(esp_gatts_cb_event_t event,
 {
     switch (event)
     {
-        case ESP_GATTS_WRITE_EVT:
-            if (param->write.handle == cccdHandle && param->write.len == 2) {
-                uint16_t val = param->write.value[1] << 8 | param->write.value[0];
-                bleSetNotifyEnabled(val == 1);
-                return;
-            }
+    case ESP_GATTS_WRITE_EVT:
+        if (param->write.handle == cccdHandle && param->write.len == 2)
+        {
+            uint16_t val = param->write.value[1] << 8 | param->write.value[0];
+            bleSetNotifyEnabled(val == 1);
+            return;
+        }
 
-            char buf[32];
-            memcpy(buf, param->write.value, param->write.len);
-            buf[param->write.len] = 0;
-            bleHandleWrite(buf);
-            break;
+        char buf[32];
+        memcpy(buf, param->write.value, param->write.len);
+        buf[param->write.len] = 0;
+        bleHandleWrite(buf);
+        break;
 
-        case ESP_GATTS_CONNECT_EVT:
-            bleRegisterNotifyContext(
-                gatts_if,
-                param->connect.conn_id,
-                notifyCharHandle
-            );
-            break;
+    case ESP_GATTS_CONNECT_EVT:
+        bleRegisterNotifyContext(
+            gatts_if,
+            param->connect.conn_id,
+            notifyCharHandle);
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 }
 
