@@ -12,7 +12,9 @@ idf_component_register(
         "system/state_machine.c"
         "system/power_mgr.c"
         "system/alarm_task.c"
-
+        "system/system_devices.c"
+        "system/time_mgr.c"
+        
         "drivers/buzzer.c"
         "drivers/battery_adc.c"
         "drivers/mpu6050.c"
@@ -24,7 +26,8 @@ idf_component_register(
         "drivers/dfplayer.c"
         "drivers/keypad.c"
         "drivers/keypad_task.c"
-        "system/system_devices.c"
+        "drivers/gps_publish_task.c"
+        "config/wifi_conf_task.c"
 
     INCLUDE_DIRS
         "."

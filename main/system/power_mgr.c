@@ -41,11 +41,10 @@ void power_task(void *arg)
             }
             else if (now == POWER_LOW)
             {
-                // *** TO MUSI SIĘ WYKONAĆ ***
-                mpu6050_set_motion_threshold(&mpu, 20);
-                mpu6050_set_motion_duration(&mpu, 1);
-                mpu6050_set_motion_detect_ctrl(&mpu, 0x15);
-                mpu6050_set_cycle(&mpu, true);
+                // mpu6050_set_motion_threshold(&mpu, 20);
+                // mpu6050_set_motion_duration(&mpu, 1);
+                // mpu6050_set_motion_detect_ctrl(&mpu, 0x15);
+                // mpu6050_set_cycle(&mpu, true);
 
                 if (!block_gps) gps_enable(false);
             }

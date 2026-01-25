@@ -38,7 +38,7 @@ void mqtt_start(void)
     antiTheftTopicsInit(&topicStruct, USER_ID, DEVICE_ID);
 
     esp_mqtt_client_config_t mqttConfig = {
-        .broker.address.uri = "mqtt://172.20.10.10",
+        .broker.address.uri = "mqtt://192.168.40.41",
         .credentials.client_id = "anti_theft_device_01",
         .session.keepalive = 15};
 

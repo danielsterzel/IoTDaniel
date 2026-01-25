@@ -13,9 +13,15 @@
 
 #define BUFFER_SIZE 256
 
-static const char* TAG = "[ GPS ]";
+static const char *TAG = "[ GPS ]";
 
 static bool gpsOn = false;
+static bool gps_valid = false;
+
+static gps_data_t last_fix;
+
+static SemaphoreHandle_t gps_mutex;
+
 
 void gps_enable(bool on)
 {
@@ -24,10 +30,9 @@ void gps_enable(bool on)
         uart_config_t cfg = {
             .baud_rate = GPS_BAUDRATE,
             .data_bits = UART_DATA_8_BITS,
-            .parity    = UART_PARITY_DISABLE,
+            .parity = UART_PARITY_DISABLE,
             .stop_bits = UART_STOP_BITS_1,
-            .flow_ctrl = UART_HW_FLOWCTRL_DISABLE
-        };
+            .flow_ctrl = UART_HW_FLOWCTRL_DISABLE};
 
         uart_driver_install(GPS_UART, BUFFER_SIZE * 2, 0, 0, NULL, 0);
         uart_param_config(GPS_UART, &cfg);
@@ -50,69 +55,111 @@ bool gps_is_on(void)
     return gpsOn;
 }
 
-static double parse_coord(const char* val, const char* dir)
+static double parse_coord(const char *val, const char *dir)
 {
-    if(!val || !dir ) return 0.0;
+    if (!val || !dir)
+        return 0.0;
 
     double raw = atof(val);
-    int deg = (int) (raw / 100);
+    int deg = (int)(raw / 100);
     double min = raw - deg * 100;
     double coord = deg + min / 60.0;
 
-    if(*dir == 'S' || *dir == 'W') coord *= -1;
+    if (*dir == 'S' || *dir == 'W')
+        coord *= -1;
     return coord;
 }
 void gps_init(void)
 {
-    gps_enable(true);  // false if start with low power
+    gps_mutex = xSemaphoreCreateMutex();
+    gps_enable(true); // false if start with low power
 }
 
-
-bool gps_read(gps_data_t* out)
+bool gps_read(gps_data_t *out)
 {
     uint8_t data[BUFFER_SIZE];
     int len = uart_read_bytes(GPS_UART, data, BUFFER_SIZE - 1, pdMS_TO_TICKS(1000));
-    if (len <= 0) return false;
+    if (len <= 0)
+        return false;
 
     data[len] = '\0';
 
-    char* line = strtok((char*) data, "\n");
-
-    while(line)
+    char *line = strtok((char *)data, "\n");
+    while (line)
     {
-        if(strstr(line, "$GPRMC"))
+        if (strstr(line, "$GPRMC"))
         {
-            char* tok;
+            char *tok;
             int idx = 0;
 
-            char lat[16], lat_dir[2];
-            char lon[16], lon_dir[2];
+            char lat[16] = {0};
+            char lat_dir[2] = {0};
+            char lon[16] = {0};
+            char lon_dir[2] = {0};
             char status = 'V';
 
             tok = strtok(line, ",");
             while (tok)
             {
-                switch(idx)
+                switch (idx)
                 {
-                    case 2: status = tok[0]; break;
-                    case 3: strncpy(lat, tok, sizeof(lat)); break;
-                    case 4: strncpy(lat_dir, tok, sizeof(lat_dir)); break;
-                    case 5: strncpy(lon, tok, sizeof(lon)); break;
-                    case 6: strncpy(lon_dir, tok, sizeof(lon_dir)); break;
+                case 2:
+                    status = tok[0];
+                    break;
+                case 3:
+                    snprintf(lat, sizeof(lat), "%s", tok);
+                    break;
+                case 4:
+                    snprintf(lat_dir, sizeof(lat_dir), "%s", tok);
+                    break;
+                case 5:
+                    snprintf(lon, sizeof(lon), "%s", tok);
+                    break;
+                case 6:
+                    snprintf(lon_dir, sizeof(lon_dir), "%s", tok);
+                    break;
                 }
                 tok = strtok(NULL, ",");
                 idx++;
             }
 
-            if (status == 'A')
-            {
-                out->latitude = parse_coord(lat, lat_dir);
-                out->longitude = parse_coord(lon, lon_dir);
-                out->fix = true;
-                return true;
-            }
+            if (status != 'A')
+                break;
+
+            if (strlen(lat) < 4 || strlen(lon) < 5)
+                break;
+
+            out->latitude = parse_coord(lat, lat_dir);
+            out->longitude = parse_coord(lon, lon_dir);
+            out->fix = true;
+
+            xSemaphoreTake(gps_mutex, portMAX_DELAY);
+            last_fix = *out;
+            gps_valid = true;
+            xSemaphoreGive(gps_mutex);
+
+            return true;
         }
+
         line = strtok(NULL, "\n");
     }
+
     return false;
+}
+
+bool gps_has_fix(void)
+{
+    return gps_valid;
+}
+
+bool gps_get_last_fix(gps_data_t *out)
+{
+    if (!gps_valid)
+        return false;
+
+    xSemaphoreTake(gps_mutex, portMAX_DELAY);
+    *out = last_fix;
+    xSemaphoreGive(gps_mutex);
+
+    return true;
 }

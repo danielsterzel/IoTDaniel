@@ -3,41 +3,93 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include <math.h>
 #include "esp_log.h"
-#include "system_devices.h"
+#include <math.h>
 
+static bool rebase_needed = true;
 
-#define SHOCK_THRESHOLD_G 0.25f
-#define MPU_POLL_INTERVAL_MS 50   // 20 Hz
+#define ARM_GRACE_PERIOD_MS 3000
 
-static const char* TAG = "[ MPU_SHOCK ]";
+#define MPU_POLL_INTERVAL_MS 5
+#define JERK_THRESHOLD_G 0.25f
+#define TRIGGER_COOLDOWN_MS 2000
 
-static float accel_magnitude(const mpu6050_scaled_data_t* d)
+static const char *TAG = "[ MPU_SHOCK ]";
+
+void mpu_shock_task(void *arg)
 {
-    return sqrtf(
-        d->ax_g * d->ax_g +
-        d->ay_g * d->ay_g +
-        d->az_g * d->az_g
-    );
-}
-
-void mpu_shock_task(void* arg)
-{
-    mpu6050_t* mpu = (mpu6050_t*)arg;
+    mpu6050_t *mpu = (mpu6050_t *)arg;
     mpu6050_scaled_data_t data;
+
+    float prev_ax = 0.0f;
+    float prev_ay = 0.0f;
+    float prev_az = 0.0f;
+
+    TickType_t last_trigger = 0;
+    bool rebase_needed = true;
+
+    ESP_LOGI(TAG, "MPU shock task started (±2g, jerk detection)");
 
     while (1)
     {
-        if (mpu6050_read_scaled(mpu, &data) == ESP_OK)
+        if (mpu6050_read_scaled(mpu, &data) != ESP_OK)
         {
-            float mag = accel_magnitude(&data);
+            vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
+            continue;
+        }
 
-            if (mag > 1.0f +  SHOCK_THRESHOLD_G)
-            {
-                ESP_LOGW(TAG, "SHOCK DETECTED! |a| = %.2f g", mag);
-                state_machine_trigger_alarm();
-            }
+        if (!state_machine_is_armed())
+        {
+            rebase_needed = true;
+            vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
+            continue;
+        }
+
+        if (state_machine_is_alarm_active())
+        {
+            vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
+            continue;
+        }
+
+        if (rebase_needed)
+        {
+            prev_ax = data.ax_g;
+            prev_ay = data.ay_g;
+            prev_az = data.az_g;
+            rebase_needed = false;
+            vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
+            continue;
+        }
+
+        TickType_t now = xTaskGetTickCount();
+        if (now - state_machine_get_armed_time() <
+            pdMS_TO_TICKS(ARM_GRACE_PERIOD_MS))
+        {
+            prev_ax = data.ax_g;
+            prev_ay = data.ay_g;
+            prev_az = data.az_g;
+            vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
+            continue;
+        }
+
+        float dax = fabsf(data.ax_g - prev_ax);
+        float day = fabsf(data.ay_g - prev_ay);
+        float daz = fabsf(data.az_g - prev_az);
+
+        prev_ax = data.ax_g;
+        prev_ay = data.ay_g;
+        prev_az = data.az_g;
+
+        float jerk = fmaxf(dax, fmaxf(day, daz));
+
+        ESP_LOGD(TAG, "jerk=%.3f", jerk);
+
+        if (jerk > JERK_THRESHOLD_G &&
+            (now - last_trigger) > pdMS_TO_TICKS(TRIGGER_COOLDOWN_MS))
+        {
+            last_trigger = now;
+            ESP_LOGW(TAG, "SHOCK DETECTED jerk=%.2f", jerk);
+            state_machine_trigger_alarm();
         }
 
         vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));

@@ -2,6 +2,8 @@
 #define STATE_MACHINE_H
 
 #include <stdbool.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 typedef enum {
     STATE_DISARMED = 0,
@@ -37,6 +39,7 @@ bool state_machine_is_alarm_active(void);
 
 system_state_t state_machine_get_state(void);
 const char* state_machine_get_state_str(void);
-
+bool state_machine_is_armed(void);
+TickType_t state_machine_get_armed_time(void);
 
 #endif // STATE_MACHINE_H

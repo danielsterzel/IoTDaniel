@@ -183,7 +183,7 @@ esp_err_t mpu6050_set_freefall_threshold(mpu6050_t* mpu, uint8_t thr);
 esp_err_t mpu6050_set_freefall_duration(mpu6050_t* mpu, uint8_t dur);
 
 esp_err_t mpu6050_set_motion_detect_ctrl(mpu6050_t* mpu, uint8_t cfg);
-
 bool mpu_is_awake(void);
+
 
 #endif // MPU6050_h
