@@ -77,7 +77,6 @@ void app_main(void)
 #ifdef APP_TEST
     app_main_full_test();
 #endif
-
 }
 
 static void app_main_buzzer_test()
@@ -174,23 +173,16 @@ static void app_main_keypad_test(void)
 
     // buzzer_init();
     // buzzer_stop();
-
-    xTaskCreate(
-        keypad_task,
-        "keypad",
-        4096,
-        NULL,
-        5,
-        NULL);
 }
 
 static void app_main_full_test(void)
 {
-        ESP_LOGI("APP", "Starting anti-theft system");
+    ESP_LOGI("APP", "Starting anti-theft system");
 
     state_machine_init();
     state_machine_clear_alarm();
 
+    // ble_server_init();
     wifi_manager_init();
 
     gpio_pullup_en(GPIO_NUM_21);
@@ -242,6 +234,14 @@ static void app_main_full_test(void)
         4096,
         NULL,
         4,
+        NULL);
+
+    xTaskCreate(
+        keypad_task,
+        "keypad",
+        4096,
+        NULL,
+        5,
         NULL);
     alarm_task_start();
 

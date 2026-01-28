@@ -19,6 +19,23 @@ static power_mode_t powerMode = POWER_LOW;
 
 static TickType_t armed_since = 0;
 
+static void publish_status(void)
+{
+    char json[128];
+
+    snprintf(json, sizeof(json),
+             "{"
+             "\"state\":\"%s\","
+             "\"power\":\"%s\""
+             "}",
+             state_machine_get_state_str(),
+             state_machine_get_power_str());
+
+    mqtt_publish_status(json);
+}
+
+
+
 power_mode_t state_machine_get_power_mode(void)
 {
     if (alarm_active)
@@ -43,6 +60,8 @@ void state_machine_handle_command(const char *cmd)
         powerMode = POWER_FULL;
         armed_since = xTaskGetTickCount();
         ESP_LOGI(TAG, "System armed");
+
+        publish_status();
     }
 
     else if (strcmp(cmd, "DISARM") == 0)
@@ -51,12 +70,14 @@ void state_machine_handle_command(const char *cmd)
         alarm_active = false;
         powerMode = POWER_LOW;
         ESP_LOGI(TAG, "System disarmed (low power)");
+        publish_status();
     }
     else if (strcmp(cmd, "LOCATE") == 0)
     {
         currentState = STATE_LOCATE;
         powerMode = POWER_GPS;
         ESP_LOGI(TAG, "Locating device");
+        publish_status();
     }
     else
     {

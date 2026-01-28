@@ -2,7 +2,7 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 
-#define BUZZER_GPIO GPIO_NUM_27
+#define BUZZER_GPIO GPIO_NUM_25
 #define BUZZER_TIMER LEDC_TIMER_0
 #define BUZZER_CH LEDC_CHANNEL_0
 

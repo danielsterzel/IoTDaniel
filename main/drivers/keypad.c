@@ -3,8 +3,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-static const int row_pins[4] = {32, 33, 14, 12};
-static const int col_pins[4] = {13, 15, 4, 2};
+static const int row_pins[4] = {26, 23, 19, 18}; // skrajnie prawy na 18 ...
+static const int col_pins[4] = {5, 13, 14, 27}; // 5, 13, 14, 27
 
 static const char keymap[4][4] = {
     {'1', '2', '3', 'A'},
@@ -36,7 +36,7 @@ char keypad_get_key()
         {
             if (gpio_get_level(col_pins[c]) == 1)
             {
-                char key = keymap[r][c];
+                char key = keymap[c][r];
                 while (gpio_get_level(col_pins[c]) == 1)
                 {
                     vTaskDelay(pdMS_TO_TICKS(20));
