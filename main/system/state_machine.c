@@ -30,6 +30,8 @@ void state_machine_init(void)
 {
     currentState = STATE_DISARMED;
     alarm_active = false;
+    ESP_LOGI("SM", "init: alarm_active=%d addr=%p", alarm_active, &alarm_active);
+
 }
 
 void state_machine_handle_command(const char *cmd)

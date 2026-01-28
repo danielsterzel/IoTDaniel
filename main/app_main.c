@@ -40,8 +40,9 @@
 #define I2C_SCL GPIO_NUM_22
 
 // #define BUZZER_TEST
-#define GPS_MQTT_TEST
+// #define GPS_MQTT_TEST
 // #define KEYPAD_TEST
+#define APP_TEST
 
 static i2c_bus_t i2c_bus;
 
@@ -50,8 +51,12 @@ static const char *TAG = "APP_TEST";
 static void app_main_buzzer_test(void);
 static void app_main_gps_mqtt_test(void);
 static void app_main_keypad_test(void);
+static void app_main_full_test(void);
 void app_main(void)
 {
+
+    gpio_set_direction(GPIO_NUM_27, GPIO_MODE_OUTPUT);
+    gpio_set_level(GPIO_NUM_27, 0);
 
 #ifdef KEYPAD_TEST
     app_main_keypad_test();
@@ -68,10 +73,16 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 #endif
+
+#ifdef APP_TEST
+    app_main_full_test();
+#endif
+
 }
 
 static void app_main_buzzer_test()
 {
+
     state_machine_init();
     state_machine_handle_command("ARM");
     gpio_pullup_en(GPIO_NUM_21);
@@ -80,6 +91,8 @@ static void app_main_buzzer_test()
     ESP_ERROR_CHECK(i2c_bus_init(&i2c_bus, I2C_SDA, I2C_SCL, 100000));
     ESP_ERROR_CHECK(mpu6050_init(&mpu, i2c_bus.handle, MPU6050_I2C_ADDR));
     buzzer_init();
+    buzzer_stop();
+
     xTaskCreate(
         mpu_shock_task,
         "mpu_shock",
@@ -169,4 +182,68 @@ static void app_main_keypad_test(void)
         NULL,
         5,
         NULL);
+}
+
+static void app_main_full_test(void)
+{
+        ESP_LOGI("APP", "Starting anti-theft system");
+
+    state_machine_init();
+    state_machine_clear_alarm();
+
+    wifi_manager_init();
+
+    gpio_pullup_en(GPIO_NUM_21);
+    gpio_pullup_en(GPIO_NUM_22);
+
+    ESP_ERROR_CHECK(i2c_bus_init(&i2c_bus, I2C_SDA, I2C_SCL, 100000));
+    ESP_ERROR_CHECK(mpu6050_init(&mpu, i2c_bus.handle, MPU6050_I2C_ADDR));
+
+    gps_init();
+    buzzer_init();
+    buzzer_stop();
+    // battery_adc_init();
+
+    xTaskCreate(
+        mpu_shock_task,
+        "mpu_shock",
+        4096,
+        &mpu,
+        6,
+        NULL);
+
+    xTaskCreate(
+        gps_task,
+        "gps_task",
+        4096,
+        NULL,
+        5,
+        NULL);
+
+    xTaskCreate(
+        wifi_reset_button_task,
+        "wifi_reset_button_task",
+        4096,
+        NULL,
+        5,
+        NULL);
+
+    xTaskCreate(
+        power_task,
+        "power_mgr",
+        4096,
+        NULL,
+        4,
+        NULL);
+
+    xTaskCreate(
+        gps_publish_task,
+        "gps_publish",
+        4096,
+        NULL,
+        4,
+        NULL);
+    alarm_task_start();
+
+    ESP_LOGI("APP", "System started");
 }

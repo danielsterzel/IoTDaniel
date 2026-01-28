@@ -20,6 +20,7 @@ static void alarm_task(void *arg)
 
         if (active && !was_active)
         {
+            ESP_LOGI(TAG, "alarm_active=%d was_active=%d", active, was_active);
             ESP_LOGW(TAG, "Alarm started");
             buzzer_start(2500);
             dfplayer_play_alarm(1);
