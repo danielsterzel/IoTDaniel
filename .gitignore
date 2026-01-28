@@ -3,6 +3,7 @@ sdkconfig
 sdkconfig.old
 sdkconfig.ci
 
+.idea/
 CMakeLists.txt.api_tests.tmp
 CMakeFiles/
 cmake_install.cmake
