@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <link rel="stylesheet" href="/static/deviceStyles.css">
+
+
+    <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+</head>
+<body>
+
+<h2>Device {{ device.serial_number }}</h2>
+<p>
+  Status:
+  <strong id="state"
+          class="status {{ status.state.value | lower }}">
+    {{ status.state.value }}
+  </strong><br>
+  Last update: <span id="updated">{{ status.timestamp }}</span>
+</p>
+
+
+
+<div id="map" style="height: 400px;"></div>
+
+{% if location %}
+<script>
+  const lat = {{ location.latitude }};
+  const lon = {{ location.longitude }};
+
+  const map = L.map('map').setView([lat, lon], 15);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+  L.marker([lat, lon]).addTo(map);
+</script>
+{% else %}
+<p>No location data</p>
+{% endif %}
+
+<!--<form method="post" action="/devices/{{ device.id }}/command">-->
+<!--  <button name="cmd" value="ARM">ARM</button>-->
+<!--  <button name="cmd" value="DISARM">DISARM</button>-->
+<!--</form>-->
+
+<button onclick="sendCommand('ARM')">ARM</button>
+<button onclick="sendCommand('DISARM')">DISARM</button>
+
+<script>
+async function pollStatus() {
+  const res = await fetch("/devices/{{ device.id }}/status");
+  const data = await res.json();
+
+  const stateEl = document.getElementById("state");
+  const updatedEl = document.getElementById("updated");
+
+  stateEl.innerText = data.state;
+  stateEl.className = "status " + data.state.toLowerCase();
+  updatedEl.innerText = new Date(data.timestamp).toLocaleString();
+}
+
+setInterval(pollStatus, 2000);
+pollStatus();
+
+async function sendCommand(cmd){
+    const stateEl = document.getElementById("state");
+    const updatedEl = document.getElementById("updated");
+
+    stateEl.innerText = cmd === "ARM" ? "ARMED" : "DISARMED";
+    stateEl.className = "status pending";
+    updatedEl.innerText = "updating...";
+
+    await fetch("/devices/{{ device.id }}/command", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: "cmd=" + cmd
+      });
+
+      setTimeout(pollStatus, 800);
+}
+</script>
+
+
+</body>
+</html>

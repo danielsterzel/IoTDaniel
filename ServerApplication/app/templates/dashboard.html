@@ -1,0 +1,21 @@
+<h2>Dashboard</h2>
+<p>Zalogowany użytkownik</p>
+<a href="/logout">Logout</a>
+<form method="post" action="/devices/add">
+    <input name="serial_number" placeholder="Device MAC / Serial" required>
+    <button>Add device</button>
+</form>
+
+<h2>Your devices</h2>
+
+<ul>
+  {% for d in devices %}
+    <li>
+      <a href="/devices/{{ d.id }}">
+        {{ d.serial_number }}
+      </a>
+    </li>
+  {% else %}
+    <li>No devices yet</li>
+  {% endfor %}
+</ul>
