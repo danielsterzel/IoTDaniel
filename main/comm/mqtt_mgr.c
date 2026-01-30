@@ -6,8 +6,19 @@
 #include "esp_log.h"
 #include <string.h>
 
-#define USER_ID "daniel"
-#define DEVICE_ID "esp32"
+#include "esp_mac.h"
+#include <stdio.h>
+
+static void get_device_mac(char *out)
+{
+    uint8_t mac[6];
+    esp_read_mac(mac, ESP_MAC_WIFI_STA);
+
+    sprintf(out,
+            "%02X%02X%02X%02X%02X%02X",
+            mac[0], mac[1], mac[2],
+            mac[3], mac[4], mac[5]);
+}
 
 static const char *TAG = "[ ANTI-THEFT MQTT ]";
 
@@ -36,7 +47,9 @@ void mqtt_start(void)
         return;
     mqtt_running = true;
 
-    antiTheftTopicsInit(&topicStruct, USER_ID, DEVICE_ID);
+    char device_mac[13];
+    get_device_mac(device_mac);
+    antiTheftTopicsInit(&topicStruct, "", device_mac);
 
     esp_mqtt_client_config_t mqttConfig = {
         .broker.address.uri = "mqtt://192.168.40.41",

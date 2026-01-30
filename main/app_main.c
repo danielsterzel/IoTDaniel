@@ -36,6 +36,7 @@
 #include "wifi_conf_task.h"
 #include "keypad_task.h"
 
+
 #define I2C_SDA GPIO_NUM_21
 #define I2C_SCL GPIO_NUM_22
 
@@ -52,12 +53,9 @@ static void app_main_buzzer_test(void);
 static void app_main_gps_mqtt_test(void);
 static void app_main_keypad_test(void);
 static void app_main_full_test(void);
+
 void app_main(void)
 {
-
-    gpio_set_direction(GPIO_NUM_27, GPIO_MODE_OUTPUT);
-    gpio_set_level(GPIO_NUM_27, 0);
-
 #ifdef KEYPAD_TEST
     app_main_keypad_test();
 #endif
