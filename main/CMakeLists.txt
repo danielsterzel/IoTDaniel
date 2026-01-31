@@ -18,6 +18,7 @@ idf_component_register(
         "drivers/buzzer.c"
         "drivers/battery_adc.c"
         "drivers/mpu6050.c"
+        "drivers/mpu_config.c"
         "drivers/battery_adc_task.c"
         "drivers/gps.c"
         "drivers/gps_task.c"
@@ -48,4 +49,6 @@ idf_component_register(
         mqtt
         bt
         esp_http_server
+    PRIV_REQUIRES
+        json
 )

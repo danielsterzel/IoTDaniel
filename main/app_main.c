@@ -15,6 +15,7 @@
 
 #include "mpu6050.h"
 #include "mpu_shock.h"
+#include "mpu_config.h"
 
 #include "buzzer.h"
 
@@ -188,6 +189,7 @@ static void app_main_full_test(void)
 
     ESP_ERROR_CHECK(i2c_bus_init(&i2c_bus, I2C_SDA, I2C_SCL, 100000));
     ESP_ERROR_CHECK(mpu6050_init(&mpu, i2c_bus.handle, MPU6050_I2C_ADDR));
+    mpu_config_init();
 
     gps_init();
     buzzer_init();

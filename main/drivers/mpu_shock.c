@@ -5,13 +5,15 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include <math.h>
+#include "mpu_config.h"
+
 
 static bool rebase_needed = true;
 
 #define ARM_GRACE_PERIOD_MS 3000
 
 #define MPU_POLL_INTERVAL_MS 5
-#define JERK_THRESHOLD_G 0.25f
+
 #define TRIGGER_COOLDOWN_MS 2000
 
 static const char *TAG = "[ MPU_SHOCK ]";
@@ -32,6 +34,8 @@ void mpu_shock_task(void *arg)
 
     while (1)
     {
+        float jerk_threshold = mpu_config_get().jerk_threshold_g;
+
         if (mpu6050_read_scaled(mpu, &data) != ESP_OK)
         {
             vTaskDelay(pdMS_TO_TICKS(MPU_POLL_INTERVAL_MS));
@@ -84,7 +88,7 @@ void mpu_shock_task(void *arg)
 
         ESP_LOGD(TAG, "jerk=%.3f", jerk);
 
-        if (jerk > JERK_THRESHOLD_G &&
+        if (jerk > jerk_threshold &&
             (now - last_trigger) > pdMS_TO_TICKS(TRIGGER_COOLDOWN_MS))
         {
             last_trigger = now;

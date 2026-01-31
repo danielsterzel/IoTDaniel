@@ -3,11 +3,14 @@
 #include "state_machine.h"
 
 #include "mqtt_client.h"
+#include "mpu_config.h"
+#include "system_devices.h"
 #include "esp_log.h"
 #include <string.h>
 
 #include "esp_mac.h"
 #include <stdio.h>
+#include "cJSON.h"
 
 static void get_device_mac(char *out)
 {
@@ -175,7 +178,7 @@ static void mqttEventHandler(
         memcpy(topic, event->topic, event->topic_len);
         topic[event->topic_len] = 0;
 
-        char payload[32];
+        char payload[256];
         size_t len = event->data_len < sizeof(payload) - 1 ? event->data_len : sizeof(payload) - 1;
         memcpy(payload, event->data, len);
         payload[len] = 0;
@@ -230,8 +233,42 @@ static void mqttEventHandler(
         {
             if (strcmp(payload, "SLEEP") == 0)
                 state_machine_set_power_mode(POWER_LOW);
+
             else if (strcmp(payload, "WAKE") == 0)
                 state_machine_set_power_mode(POWER_FULL);
+
+            else if (strstr(topic, "/sensor/mpu/config"))
+            {
+                cJSON *root = cJSON_Parse(payload);
+                if (!root)
+                    break;
+
+                mpu_config_t cfg = mpu_config_get();
+                cJSON *range = cJSON_GetObjectItem(root, "accel_range");
+
+                if (range && strcmp(range->valuestring, "4G") == 0)
+                {
+                    cfg.accel_range = MPU6050_ACCEL_4G;
+                }
+                cJSON *thr = cJSON_GetObjectItem(root, "motion_threshold");
+                if (thr)
+                    cfg.motion_threshold = thr->valueint;
+
+                cJSON *dur = cJSON_GetObjectItem(root, "motion_duration");
+                if (dur)
+                    cfg.motion_duration = dur->valueint;
+                    
+                cJSON *jerk = cJSON_GetObjectItem(root, "jerk_threshold_g");
+                if (jerk && cJSON_IsNumber(jerk))
+                {
+                    cfg.jerk_threshold_g = (float)jerk->valuedouble;
+                    ESP_LOGI("MPU_CFG", "Set jerk_threshold_g = %.2f", cfg.jerk_threshold_g);
+                }
+
+                mpu_apply_config(&mpu, &cfg);
+
+                cJSON_Delete(root);
+            }
         }
         else if (strstr(topic, "/sensor/gps"))
         {
