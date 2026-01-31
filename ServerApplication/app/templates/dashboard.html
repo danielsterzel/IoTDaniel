@@ -9,13 +9,16 @@
 <h2>Your devices</h2>
 
 <ul>
-  {% for d in devices %}
-    <li>
-      <a href="/devices/{{ d.id }}">
-        {{ d.serial_number }}
-      </a>
-    </li>
-  {% else %}
-    <li>No devices yet</li>
-  {% endfor %}
+{% for d in devices %}
+  <li>
+    <b>{{ d.serial_number }}</b><br>
+
+    <a href="/devices/{{ d.id }}">View</a>
+    |
+    <a href="/devices/{{ d.id }}/configure">Configure</a>
+  </li>
+{% else %}
+  <li>No devices yet</li>
+{% endfor %}
 </ul>
+

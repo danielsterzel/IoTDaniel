@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Configure MPU</title>
+    <link rel="stylesheet" href="/static/deviceStyles.css">
+</head>
+<body>
+
+<h2>MPU Configuration</h2>
+
+<label>Accelerometer range (±G)</label>
+<select id="accel_range">
+    <option value="2G">±2G</option>
+    <option value="4G">±4G</option>
+    <option value="8G">±8G</option>
+    <option value="16G">±16G</option>
+</select>
+
+<br><br>
+
+<label>Motion threshold (MPU register)</label>
+<input type="number" id="motion_threshold" value="20" min="1" max="255">
+
+<br><br>
+
+<label>Motion duration (samples)</label>
+<input type="number" id="motion_duration" value="5" min="1" max="255">
+
+<br><br>
+
+<label><b>Jerk threshold (g)</b></label>
+<input type="number"
+       id="jerk_threshold"
+       value="2.5"
+       step="0.1"
+       min="0.1"
+       max="10">
+
+<br><br>
+
+<button id="apply">Apply</button>
+
+<p id="status"></p>
+
+<script>
+document.getElementById("apply").addEventListener("click", async () => {
+
+    const payload = {
+        accel_range: document.getElementById("accel_range").value,
+        motion_threshold: parseInt(document.getElementById("motion_threshold").value),
+        motion_duration: parseInt(document.getElementById("motion_duration").value),
+        jerk_threshold_g: parseFloat(document.getElementById("jerk_threshold").value)
+    };
+
+    const res = await fetch("/devices/{{ device.id }}/mpu/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    document.getElementById("status").innerText =
+        res.ok ? "Configuration sent" : "Error";
+});
+</script>
+
+</body>
+</html>
