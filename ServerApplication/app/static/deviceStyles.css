@@ -1,0 +1,30 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+body {
+  font-family: 'Poppins', sans-serif;
+}
+
+.status {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.status.armed {
+  background: #ffe066;
+  color: #7a5c00;
+}
+
+.status.disarmed {
+  background: #d3f9d8;
+  color: #1b5e20;
+}
+
+.status.alarm {
+  background: #ffa8a8;
+  color: #8b0000;
+}
+.status.pending {
+  color: orange;
+  font-weight: bold;
+}
